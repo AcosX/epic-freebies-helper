@@ -246,6 +246,18 @@ This project cannot honestly guarantee a literal 100% success rate because Epic 
 
 The engineering target is recoverability, observability, no false success reports, and enough evidence on every failure to support the next fix.
 
+### Fallback: Local Headed-Browser Claim
+
+Everything above aims at fixing the automation. But if the CI claim fails and cannot be repaired quickly (shared-IP risk control, new captcha types, unreachable model endpoints) while the weekly free games are still in their promotion window, do not just wait: claim them locally with a headed browser plus GLM-4.6v solving hCaptcha. Verified in practice on 2026-09-20: both Shogun Showdown and Mindcop landed in the library.
+
+Full scripts and run instructions live in [`scripts/local-fallback/`](../scripts/local-fallback/README.md). Key points:
+
+1. **Switch to headed mode**: the Epic store blocks headless Chromium via Cloudflare (`cf_clearance` is fingerprint-bound and useless), so run Xvfb plus a headed Chromium on the same port and user-data-dir; the login state stays valid for roughly a year.
+2. **Resume navigation** (`epic-nav.cjs`): on the already-loaded product page click Get → Continue → purchase iframe. Do not force a fresh navigation; it can trip a Cloudflare challenge that hangs.
+3. **Solve hCaptcha** (`hcaptcha-solve.cjs`): clicks "Add to Library", classifies each round (tile click / same-shape / drag), answers up to 8 rounds. GLM calls need retries plus an `answer` regex fallback (intermittent empty responses, truncated JSON).
+4. **Verify** (`epic-verify.cjs`): trust the "Already in Library" button on the product page (the library URL 404s). Note that "add-to-library button not found" can also mean success — the button label changes after purchase.
+5. **Clean up**: kill the headed instance and Xvfb, restore the resident headless service.
+
 ---
 
 ## Maintenance Priorities

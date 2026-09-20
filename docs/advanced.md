@@ -246,6 +246,18 @@ uv run ruff check --fix
 
 代码层面的目标应该是：可恢复、可观测、不错报成功，并且每次失败都能留下足够证据支撑下一轮修复。
 
+### 兕底：本地有头浏览器领取流程
+
+以上排障都指向“修好自动化”；但如果 CI 领取失败且短期修不好（共享 IP 风控、题型变化、模型端点不可达），而本周免费游戏仍在领取期内，不要干等——直接在本地用「有头浏览器 + GLM-4.6v 代点 hCaptcha」把游戏领了。2026-09-20 实战验证：Shogun Showdown 与 Mindcop 两款均入库。
+
+完整脚本与运行说明见 [`scripts/local-fallback/`](../scripts/local-fallback/README.md)，要点：
+
+1. **切有头模式**：Epic 商店在 headless 下被 Cloudflare 拦截（`cf_clearance` 绑定指纹无效），需 Xvfb 虚拟显示器 + 有头 Chromium（同端口同 user-data-dir，登录态可复用约一年）。
+2. **续接导航**（`epic-nav.cjs`）：在已加载的商品页点 获取 → 继续 → purchase iframe。不要强制重新导航，可能触发 Cloudflare 质询卡死。
+3. **求解 hCaptcha**（`hcaptcha-solve.cjs`）：自动点「添加到库」，逐轮识别题型（切片点击/相同形状/拖拽）并作答，最多 8 轮。GLM 调用需重试 + `answer` 正则兜底（间歇空响应、JSON 截断）。
+4. **核验**（`epic-verify.cjs`）：以商品页出现「已在库中」为准（库页 URL 会 404）。注意「找不到添加到库按钮」也可能是成功——购买完成后按钮文案会变。
+5. **收尾**：杀有头实例与 Xvfb，恢复常驻 headless 服务。
+
 ---
 
 ## 维护建议
